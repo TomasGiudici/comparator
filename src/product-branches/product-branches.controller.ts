@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { ParseBigIntPipe } from '../common/pipes/parse-bigint.pipe';
 import { PriceHistoryResponseDto } from '../price-history/dto/price-history-response.dto';
@@ -21,6 +22,8 @@ import { UpdateProductPriceDto } from './dto/update-product-price.dto';
 import { ProductBranchesService } from './product-branches.service';
 import { FindPriceHistoryQueryDto } from '../price-history/dto/find-price-history-query.dto';
 import { PaginatedPriceHistoryResponseDto } from '../price-history/dto/paginated-price-history-response.dto';
+import { SearchProductsByBranchQueryDto } from './dto/search-products-by-branch-query.dto';
+import { BranchProductSearchResponseDto } from './dto/branch-product-search-response.dto';
 
 @Controller('products')
 export class ProductBranchesController {
@@ -36,6 +39,14 @@ export class ProductBranchesController {
   @Get()
   findAll(): Promise<ProductBranchResponseDto[]> {
     return this.service.findAll();
+  }
+
+  @Get('branch/:branchId/search')
+  searchProductsByBranch(
+    @Param('branchId', ParseIntPipe) branchId: number,
+    @Query() query: SearchProductsByBranchQueryDto,
+  ): Promise<BranchProductSearchResponseDto> {
+    return this.service.searchProductsByBranch(branchId, query);
   }
 
   @Get('branch/:branchId/ean/:ean')

@@ -20,6 +20,7 @@ model branches {
   created_at       DateTime           @default(now()) @db.Timestamptz(6)
   updated_at       DateTime           @default(now()) @db.Timestamptz(6)
   supermarkets     supermarkets       @relation(fields: [supermarket_id], references: [id], map: "fk_branches_supermarket")
+  carts            carts[]
   product_branches product_branches[]
 
   @@schema("comparator")
@@ -47,6 +48,7 @@ model product_branches {
   active        Boolean         @default(true)
   created_at    DateTime        @default(now()) @db.Timestamptz(6)
   updated_at    DateTime        @default(now()) @db.Timestamptz(6)
+  cart_items    cart_items[]
   price_history price_history[]
   branches      branches        @relation(fields: [branch_id], references: [id], map: "fk_product_branches_branch")
 
@@ -78,6 +80,42 @@ model users {
   last_name  String   @db.VarChar(100)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @db.Timestamptz(6)
+  carts      carts?
 
+  @@schema("comparator")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model cart_items {
+  id                BigInt           @id(map: "pk_cart_items") @default(autoincrement())
+  cart_id           String           @db.Uuid
+  product_branch_id BigInt
+  quantity          Int              @default(1)
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime         @default(now()) @db.Timestamptz(6)
+  carts             carts            @relation(fields: [cart_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_cart_items_cart")
+  product_branches  product_branches @relation(fields: [product_branch_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_cart_items_product_branch")
+
+  @@unique([cart_id, product_branch_id], map: "uq_cart_items_cart_product")
+  @@index([cart_id], map: "idx_cart_items_cart_id")
+  @@index([product_branch_id], map: "idx_cart_items_product_branch_id")
+  @@schema("comparator")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model carts {
+  id         String       @id(map: "pk_carts") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String       @unique(map: "uq_carts_user") @db.Uuid
+  branch_id  Int
+  expires_at DateTime     @db.Timestamptz(6)
+  created_at DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at DateTime     @default(now()) @db.Timestamptz(6)
+  cart_items cart_items[]
+  branches   branches     @relation(fields: [branch_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_carts_branch")
+  users      users        @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_carts_user")
+
+  @@index([branch_id], map: "idx_carts_branch_id")
+  @@index([expires_at], map: "idx_carts_expires_at")
   @@schema("comparator")
 }

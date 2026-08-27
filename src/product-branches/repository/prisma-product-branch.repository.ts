@@ -138,9 +138,136 @@ export class PrismaProductBranchRepository implements IProductBranchRepository {
 
     return {
       productBranchId: model.id,
+      ean: model.ean,
       branchId: model.branch_id,
       price: latestPrice?.price.toString() ?? null,
       priceUpdatedAt: latestPrice?.created_at ?? null,
     };
+  }
+
+  async findActiveEansByBranch(branchId: number): Promise<string[]> {
+    const records = await this.prisma.product_branches.findMany({
+      where: {
+        branch_id: branchId,
+        active: true,
+        branches: { is: { active: true } },
+      },
+      select: { ean: true },
+    });
+
+    return records.map((record) => record.ean);
+  }
+
+  async findManyByEansAndBranch(
+    eans: string[],
+    branchId: number,
+  ): Promise<ProductBranchPriceEntity[]> {
+    if (eans.length === 0) return [];
+
+    const records = await this.prisma.product_branches.findMany({
+      where: {
+        ean: { in: eans },
+        branch_id: branchId,
+        active: true,
+        branches: { is: { active: true } },
+      },
+      include: {
+        price_history: {
+          orderBy: { created_at: 'desc' },
+          take: 1,
+        },
+      },
+    });
+
+    return records.map((record) => {
+      const latestPrice = record.price_history[0] ?? null;
+      return {
+        productBranchId: record.id,
+        ean: record.ean,
+        branchId: record.branch_id,
+        price: latestPrice?.price.toString() ?? null,
+        priceUpdatedAt: latestPrice?.created_at ?? null,
+      };
+    });
+  }
+
+  async findByIdWithPrice(
+    id: bigint,
+  ): Promise<ProductBranchPriceEntity | null> {
+    const model = await this.prisma.product_branches.findFirst({
+      where: {
+        id,
+        active: true,
+        branches: {
+          is: {
+            active: true,
+          },
+        },
+      },
+      include: {
+        price_history: {
+          orderBy: {
+            created_at: 'desc',
+          },
+          take: 1,
+        },
+      },
+    });
+
+    if (!model) {
+      return null;
+    }
+
+    const latestPrice = model.price_history[0] ?? null;
+
+    return {
+      productBranchId: model.id,
+      ean: model.ean,
+      branchId: model.branch_id,
+      price: latestPrice?.price.toString() ?? null,
+      priceUpdatedAt: latestPrice?.created_at ?? null,
+    };
+  }
+
+  async findManyByIdsWithPrice(
+    ids: bigint[],
+  ): Promise<ProductBranchPriceEntity[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+
+    const models = await this.prisma.product_branches.findMany({
+      where: {
+        id: {
+          in: ids,
+        },
+        active: true,
+        branches: {
+          is: {
+            active: true,
+          },
+        },
+      },
+      include: {
+        price_history: {
+          orderBy: {
+            created_at: 'desc',
+          },
+          take: 1,
+        },
+      },
+    });
+
+    return models.map((model) => {
+      const latestPrice = model.price_history[0] ?? null;
+
+      return {
+        productBranchId: model.id,
+        ean: model.ean,
+        branchId: model.branch_id,
+        price: latestPrice?.price.toString() ?? null,
+        priceUpdatedAt: latestPrice?.created_at ?? null,
+      };
+    });
   }
 }

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CatalogApiModule } from '../catalog-api/catalog-api.module';
+import { BranchesModule } from '../branches/branches.module';
 import { PriceHistoryModule } from '../price-history/price-history.module';
 import { ProductBranchesController } from './product-branches.controller';
 import { ProductBranchesService } from './product-branches.service';
@@ -7,7 +8,7 @@ import { PrismaProductBranchRepository } from './repository/prisma-product-branc
 import { PRODUCT_BRANCH_REPOSITORY } from './repository/product-branch.repository.interface';
 
 @Module({
-  imports: [CatalogApiModule, PriceHistoryModule],
+  imports: [CatalogApiModule, PriceHistoryModule, BranchesModule],
   controllers: [ProductBranchesController],
   providers: [
     ProductBranchesService,

@@ -32,4 +32,15 @@ export interface IProductBranchRepository {
     ean: string,
     branchId: number,
   ): Promise<ProductBranchPriceEntity | null>;
+
+  findActiveEansByBranch(branchId: number): Promise<string[]>;
+
+  findManyByEansAndBranch(
+    eans: string[],
+    branchId: number,
+  ): Promise<ProductBranchPriceEntity[]>;
+
+  findByIdWithPrice(id: bigint): Promise<ProductBranchPriceEntity | null>;
+
+  findManyByIdsWithPrice(ids: bigint[]): Promise<ProductBranchPriceEntity[]>;
 }

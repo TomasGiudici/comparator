@@ -7,6 +7,7 @@ import { PriceHistoryModule } from './price-history/price-history.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductBranchesModule } from './product-branches/product-branches.module';
 import { SupermarketsModule } from './supermarkets/supermarkets.module';
+import { CartsModule } from './carts/carts.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { SupermarketsModule } from './supermarkets/supermarkets.module';
     BranchesModule,
     ProductBranchesModule,
     PriceHistoryModule,
+    CartsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

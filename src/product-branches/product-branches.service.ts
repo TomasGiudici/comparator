@@ -8,6 +8,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { CatalogApiService } from '../catalog-api/catalog-api.service';
+import { BranchesService } from '../branches/branches.service';
 import {
   CatalogApiUnexpectedResponseError,
   CatalogApiUnavailableError,
@@ -30,6 +31,9 @@ import { PRODUCT_BRANCH_REPOSITORY } from './repository/product-branch.repositor
 import type { IProductBranchRepository } from './repository/product-branch.repository.interface';
 import { FindPriceHistoryQueryDto } from '../price-history/dto/find-price-history-query.dto';
 import { PaginatedPriceHistoryResponseDto } from '../price-history/dto/paginated-price-history-response.dto';
+import { SearchProductsByBranchQueryDto } from './dto/search-products-by-branch-query.dto';
+import { BranchProductSearchResponseDto } from './dto/branch-product-search-response.dto';
+import { BranchProductSearchMapper } from './mapper/branch-product-search.mapper';
 
 @Injectable()
 export class ProductBranchesService {
@@ -40,6 +44,8 @@ export class ProductBranchesService {
     private readonly catalogApiService: CatalogApiService,
 
     private readonly priceHistoryService: PriceHistoryService,
+
+    private readonly branchesService: BranchesService,
   ) {}
 
   async create(dto: CreateProductBranchDto): Promise<ProductBranchResponseDto> {
@@ -139,6 +145,68 @@ export class ProductBranchesService {
     }
   }
 
+  async searchProductsByBranch(
+    branchId: number,
+    query: SearchProductsByBranchQueryDto,
+  ): Promise<BranchProductSearchResponseDto> {
+    const branch = await this.branchesService.findOne(branchId);
+
+    if (!branch.active) {
+      throw new NotFoundException('La sucursal indicada no estÃ¡ disponible.');
+    }
+
+    const activeEans =
+      await this.productBranchRepository.findActiveEansByBranch(branchId);
+
+    if (activeEans.length === 0) {
+      return {
+        data: [],
+        meta: {
+          page: query.page,
+          limit: query.limit,
+          total: 0,
+          totalPages: 0,
+          hasNextPage: false,
+          hasPreviousPage: query.page > 1,
+        },
+      };
+    }
+
+    try {
+      const catalogResult =
+        await this.catalogApiService.searchProductsByCandidateEans(
+          query.query,
+          activeEans,
+          query.page,
+          query.limit,
+        );
+      const pageEans = catalogResult.data.map((product) => product.ean);
+      const productBranches =
+        await this.productBranchRepository.findManyByEansAndBranch(
+          pageEans,
+          branchId,
+        );
+      const branchProductByEan = new Map(
+        productBranches.map((productBranch) => [
+          productBranch.ean,
+          productBranch,
+        ]),
+      );
+
+      return {
+        data: catalogResult.data.flatMap((product) => {
+          const productBranch = branchProductByEan.get(product.ean);
+          return productBranch
+            ? [BranchProductSearchMapper.toResponse(product, productBranch)]
+            : [];
+        }),
+        meta: catalogResult.meta,
+      };
+    } catch (error: unknown) {
+      this.translateCatalogError(error);
+    }
+  }
+
   async updateProductPrice(
     branchId: number,
     ean: string,
@@ -170,6 +238,22 @@ export class ProductBranchesService {
 
     if (error instanceof RepositoryForeignKeyConstraintError) {
       throw new BadRequestException('La sucursal indicada no existe.');
+    }
+
+    throw error;
+  }
+
+  private translateCatalogError(error: unknown): never {
+    if (error instanceof CatalogApiUnavailableError) {
+      throw new ServiceUnavailableException(
+        'La API de catÃ¡logo no estÃ¡ disponible.',
+      );
+    }
+
+    if (error instanceof CatalogApiUnexpectedResponseError) {
+      throw new BadGatewayException(
+        'La API de catÃ¡logo devolviÃ³ una respuesta inesperada.',
+      );
     }
 
     throw error;
