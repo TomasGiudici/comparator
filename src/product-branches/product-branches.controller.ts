@@ -24,6 +24,8 @@ import { FindPriceHistoryQueryDto } from '../price-history/dto/find-price-histor
 import { PaginatedPriceHistoryResponseDto } from '../price-history/dto/paginated-price-history-response.dto';
 import { SearchProductsByBranchQueryDto } from './dto/search-products-by-branch-query.dto';
 import { BranchProductSearchResponseDto } from './dto/branch-product-search-response.dto';
+import { ProductScanLookupResponseDto } from './dto/product-scan-lookup-response.dto';
+import { CreateInitialProductPriceDto } from './dto/create-initial-product-price.dto';
 
 @Controller('products')
 export class ProductBranchesController {
@@ -54,6 +56,25 @@ export class ProductBranchesController {
     @Param() params: FindProductByBranchAndEanParamsDto,
   ): Promise<ProductWithPriceResponseDto> {
     return this.service.findProductByBranchAndEan(params.branchId, params.ean);
+  }
+
+  @Get('branch/:branchId/ean/:ean/scan')
+  scanLookup(
+    @Param() params: FindProductByBranchAndEanParamsDto,
+  ): Promise<ProductScanLookupResponseDto> {
+    return this.service.scanLookup(params.branchId, params.ean);
+  }
+
+  @Post('branch/:branchId/ean/:ean/initial-price')
+  createWithInitialPrice(
+    @Param() params: FindProductByBranchAndEanParamsDto,
+    @Body() dto: CreateInitialProductPriceDto,
+  ): Promise<ProductWithPriceResponseDto> {
+    return this.service.createWithInitialPrice(
+      params.branchId,
+      params.ean,
+      dto,
+    );
   }
 
   @Get('branch/:branchId/ean/:ean/price-history')

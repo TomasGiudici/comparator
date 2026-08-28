@@ -34,6 +34,9 @@ import { PaginatedPriceHistoryResponseDto } from '../price-history/dto/paginated
 import { SearchProductsByBranchQueryDto } from './dto/search-products-by-branch-query.dto';
 import { BranchProductSearchResponseDto } from './dto/branch-product-search-response.dto';
 import { BranchProductSearchMapper } from './mapper/branch-product-search.mapper';
+import { ProductScanLookupResponseDto } from './dto/product-scan-lookup-response.dto';
+import { CatalogProductMapper } from './mapper/catalog-product.mapper';
+import { CreateInitialProductPriceDto } from './dto/create-initial-product-price.dto';
 
 @Injectable()
 export class ProductBranchesService {
@@ -142,6 +145,80 @@ export class ProductBranchesService {
       }
 
       throw error;
+    }
+  }
+
+  async scanLookup(
+    branchId: number,
+    ean: string,
+  ): Promise<ProductScanLookupResponseDto> {
+    try {
+      const product = await this.catalogApiService.findProductByEan(ean);
+      const branch = await this.branchesService.findOne(branchId);
+      if (!branch.active) {
+        throw new NotFoundException('La sucursal indicada no está disponible.');
+      }
+      const productBranch =
+        await this.productBranchRepository.findRegisteredByEanAndBranch(
+          ean,
+          branchId,
+        );
+
+      if (!productBranch) {
+        return {
+          status: 'NOT_REGISTERED_IN_BRANCH',
+          product: CatalogProductMapper.toResponse(product),
+        };
+      }
+
+      return {
+        status: 'AVAILABLE',
+        product: ProductWithPriceMapper.toResponse(product, productBranch),
+      };
+    } catch (error: unknown) {
+      this.translateCatalogProductError(error);
+    }
+  }
+
+  async createWithInitialPrice(
+    branchId: number,
+    ean: string,
+    dto: CreateInitialProductPriceDto,
+  ): Promise<ProductWithPriceResponseDto> {
+    try {
+      const product = await this.catalogApiService.findProductByEan(ean);
+      const branch = await this.branchesService.findOne(branchId);
+      if (!branch.active) {
+        throw new NotFoundException('La sucursal indicada no está disponible.');
+      }
+      const existing =
+        await this.productBranchRepository.findRegisteredByEanAndBranch(
+          ean,
+          branchId,
+        );
+      if (existing) {
+        throw new ConflictException(
+          'Este producto ya fue registrado en la sucursal.',
+        );
+      }
+
+      const created =
+        await this.productBranchRepository.createWithInitialPrice({
+          ean,
+          branchId,
+          price: dto.price,
+        });
+      return ProductWithPriceMapper.toResponse(product, created);
+    } catch (error: unknown) {
+      if (error instanceof RepositoryUniqueConstraintError) {
+        throw new ConflictException(
+          'Este producto ya fue registrado en la sucursal.',
+        );
+      }
+      if (error instanceof RepositoryForeignKeyConstraintError) {
+        throw new BadRequestException('La sucursal indicada no existe.');
+      }
+      this.translateCatalogProductError(error);
     }
   }
 
@@ -257,6 +334,13 @@ export class ProductBranchesService {
     }
 
     throw error;
+  }
+
+  private translateCatalogProductError(error: unknown): never {
+    if (error instanceof CatalogProductNotFoundError) {
+      throw new NotFoundException('Producto no encontrado.');
+    }
+    this.translateCatalogError(error);
   }
 
   async findPriceHistoryByBranchAndEan(

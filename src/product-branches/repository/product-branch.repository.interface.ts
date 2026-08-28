@@ -8,6 +8,11 @@ export interface CreateProductBranchData {
   branchId: number;
   active?: boolean;
 }
+export interface CreateProductBranchWithInitialPriceData {
+  ean: string;
+  branchId: number;
+  price: string;
+}
 export interface UpdateProductBranchData {
   ean?: string;
   branchId?: number;
@@ -16,6 +21,10 @@ export interface UpdateProductBranchData {
 
 export interface IProductBranchRepository {
   create(data: CreateProductBranchData): Promise<ProductBranchEntity>;
+
+  createWithInitialPrice(
+    data: CreateProductBranchWithInitialPriceData,
+  ): Promise<ProductBranchPriceEntity>;
 
   findAll(): Promise<ProductBranchEntity[]>;
 
@@ -29,6 +38,11 @@ export interface IProductBranchRepository {
   delete(id: bigint): Promise<boolean>;
 
   findByEanAndBranch(
+    ean: string,
+    branchId: number,
+  ): Promise<ProductBranchPriceEntity | null>;
+
+  findRegisteredByEanAndBranch(
     ean: string,
     branchId: number,
   ): Promise<ProductBranchPriceEntity | null>;

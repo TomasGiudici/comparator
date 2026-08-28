@@ -9,6 +9,7 @@ import { ProductBranchEntity } from '../entity/product-branch.entity';
 import { ProductBranchPriceEntity } from '../entity/product-branch-price.entity';
 import {
   CreateProductBranchData,
+  CreateProductBranchWithInitialPriceData,
   IProductBranchRepository,
   UpdateProductBranchData,
 } from './product-branch.repository.interface';
@@ -28,6 +29,37 @@ export class PrismaProductBranchRepository implements IProductBranchRepository {
           },
         }),
       );
+    } catch (error: unknown) {
+      throw this.translateError(error);
+    }
+  }
+
+  async createWithInitialPrice(
+    data: CreateProductBranchWithInitialPriceData,
+  ): Promise<ProductBranchPriceEntity> {
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        const productBranch = await transaction.product_branches.create({
+          data: {
+            ean: data.ean,
+            branch_id: data.branchId,
+          },
+        });
+        const price = await transaction.price_history.create({
+          data: {
+            product_branch_id: productBranch.id,
+            price: new Prisma.Decimal(data.price),
+          },
+        });
+
+        return {
+          productBranchId: productBranch.id,
+          ean: productBranch.ean,
+          branchId: productBranch.branch_id,
+          price: price.price.toFixed(2),
+          priceUpdatedAt: price.created_at,
+        };
+      });
     } catch (error: unknown) {
       throw this.translateError(error);
     }
@@ -136,6 +168,27 @@ export class PrismaProductBranchRepository implements IProductBranchRepository {
 
     const latestPrice = model.price_history[0] ?? null;
 
+    return {
+      productBranchId: model.id,
+      ean: model.ean,
+      branchId: model.branch_id,
+      price: latestPrice?.price.toString() ?? null,
+      priceUpdatedAt: latestPrice?.created_at ?? null,
+    };
+  }
+
+  async findRegisteredByEanAndBranch(
+    ean: string,
+    branchId: number,
+  ): Promise<ProductBranchPriceEntity | null> {
+    const model = await this.prisma.product_branches.findUnique({
+      where: { ean_branch_id: { ean, branch_id: branchId } },
+      include: {
+        price_history: { orderBy: { created_at: 'desc' }, take: 1 },
+      },
+    });
+    if (!model) return null;
+    const latestPrice = model.price_history[0] ?? null;
     return {
       productBranchId: model.id,
       ean: model.ean,
