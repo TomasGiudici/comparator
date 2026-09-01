@@ -27,6 +27,9 @@ import { CatalogApiService } from './catalog-api.service';
           baseURL,
           timeout,
           maxRedirects: 0,
+          headers: {
+            'x-api-key': configService.getOrThrow<string>('CATALOG_API_KEY'),
+          },
         };
       },
     }),

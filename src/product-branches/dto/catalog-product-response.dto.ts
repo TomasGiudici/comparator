@@ -4,7 +4,7 @@ export class CatalogProductReferenceResponseDto {
 }
 
 export class CatalogProductResponseDto {
-  id!: number;
+  id!: string;
   name!: string;
   description!: string | null;
   brand!: CatalogProductReferenceResponseDto | null;

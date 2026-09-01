@@ -10,7 +10,12 @@ import {
   Post,
   Query,
   ParseIntPipe,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { SupabaseAuthGuard } from '../auth/guard/supabase-auth.guard';
 import { ParseBigIntPipe } from '../common/pipes/parse-bigint.pipe';
 import { PriceHistoryResponseDto } from '../price-history/dto/price-history-response.dto';
 import { CreateProductBranchDto } from './dto/create-product-branch.dto';
@@ -26,6 +31,15 @@ import { SearchProductsByBranchQueryDto } from './dto/search-products-by-branch-
 import { BranchProductSearchResponseDto } from './dto/branch-product-search-response.dto';
 import { ProductScanLookupResponseDto } from './dto/product-scan-lookup-response.dto';
 import { CreateInitialProductPriceDto } from './dto/create-initial-product-price.dto';
+import { SearchRegistrationBrandsQueryDto } from './dto/search-registration-brands-query.dto';
+import { CreateRegistrationBrandDto } from './dto/create-registration-brand.dto';
+import { RegisterProductDto } from './dto/register-product.dto';
+import {
+  CatalogRegistrationOptionsModel,
+  CatalogRegistrationReferenceModel,
+} from '../catalog-api/model/catalog-registration.model';
+import type { CatalogUploadedImageModel } from '../catalog-api/model/catalog-registration.model';
+import { ProductRegistrationResponseDto } from './dto/product-registration-response.dto';
 
 @Controller('products')
 export class ProductBranchesController {
@@ -63,6 +77,43 @@ export class ProductBranchesController {
     @Param() params: FindProductByBranchAndEanParamsDto,
   ): Promise<ProductScanLookupResponseDto> {
     return this.service.scanLookup(params.branchId, params.ean);
+  }
+
+  @Get('registration/brands/search')
+  @UseGuards(SupabaseAuthGuard)
+  searchRegistrationBrands(
+    @Query() query: SearchRegistrationBrandsQueryDto,
+  ): Promise<CatalogRegistrationReferenceModel[]> {
+    return this.service.searchRegistrationBrands(query.query);
+  }
+
+  @Post('registration/brands')
+  @UseGuards(SupabaseAuthGuard)
+  createRegistrationBrand(
+    @Body() dto: CreateRegistrationBrandDto,
+  ): Promise<CatalogRegistrationReferenceModel> {
+    return this.service.createRegistrationBrand(dto.name);
+  }
+
+  @Get('registration/options')
+  @UseGuards(SupabaseAuthGuard)
+  getRegistrationOptions(): Promise<CatalogRegistrationOptionsModel> {
+    return this.service.getRegistrationOptions();
+  }
+
+  @Post('branch/:branchId/register')
+  @UseGuards(SupabaseAuthGuard)
+  @UseInterceptors(
+    FileInterceptor('image', {
+      limits: { fileSize: 2 * 1024 * 1024 },
+    }),
+  )
+  registerProduct(
+    @Param('branchId', ParseIntPipe) branchId: number,
+    @Body() dto: RegisterProductDto,
+    @UploadedFile() image?: CatalogUploadedImageModel,
+  ): Promise<ProductRegistrationResponseDto> {
+    return this.service.registerProduct(branchId, dto, image);
   }
 
   @Post('branch/:branchId/ean/:ean/initial-price')

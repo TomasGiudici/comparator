@@ -4,7 +4,7 @@ export interface CatalogProductReferenceModel {
 }
 
 export interface CatalogProductModel {
-  id: number;
+  id: string;
   ean: string;
   name: string;
   description: string | null;

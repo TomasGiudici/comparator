@@ -5,6 +5,13 @@ export class CatalogProductNotFoundError extends Error {
   }
 }
 
+export class CatalogProductAlreadyExistsError extends Error {
+  constructor(public readonly ean: string) {
+    super(`Catalog product with EAN ${ean} already exists.`);
+    this.name = CatalogProductAlreadyExistsError.name;
+  }
+}
+
 export class CatalogApiUnavailableError extends Error {
   constructor() {
     super('Catalog API is unavailable.');

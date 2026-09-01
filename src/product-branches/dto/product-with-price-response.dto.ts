@@ -4,7 +4,7 @@ export class ProductReferenceResponseDto {
 }
 
 export class ProductWithPriceResponseDto {
-  id!: number;
+  id!: string;
   ean!: string;
   name!: string;
   description!: string | null;

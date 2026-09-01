@@ -11,6 +11,11 @@ export class NotRegisteredProductScanResponseDto {
   product!: CatalogProductResponseDto;
 }
 
+export class NotRegisteredInCatalogScanResponseDto {
+  status!: 'NOT_REGISTERED_IN_CATALOG';
+}
+
 export type ProductScanLookupResponseDto =
   | AvailableProductScanResponseDto
-  | NotRegisteredProductScanResponseDto;
+  | NotRegisteredProductScanResponseDto
+  | NotRegisteredInCatalogScanResponseDto;
