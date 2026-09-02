@@ -1,98 +1,160 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Comparator Back
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API de comparación de precios. Administra supermercados, sucursales, productos disponibles por sucursal, precios, historial de precios y carritos. Obtiene la información descriptiva de los productos a través de la API de catálogo.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Responsabilidades
 
-## Description
+- Mantener los datos del esquema PostgreSQL `comparator`.
+- Asociar productos del catálogo con sucursales.
+- Registrar y actualizar precios conservando su historial.
+- Administrar el carrito activo de cada usuario autenticado.
+- Coordinar el alta de productos con la API de catálogo.
+- Validar tokens de usuario mediante Supabase Auth.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Este servicio no debe consultar directamente las tablas del esquema `catalog`. Toda interacción con esos datos se realiza por HTTP mediante la API de catálogo.
 
-## Project setup
+## Tecnologías principales
 
-```bash
-$ npm install
+- NestJS 11 y TypeScript.
+- Prisma 7.
+- PostgreSQL.
+- Supabase Auth.
+- Axios para la integración con la API de catálogo.
+
+## Requisitos
+
+- Node.js 20 o superior y npm.
+- Acceso a la base PostgreSQL/Supabase que contiene el esquema `comparator`.
+- La API de catálogo en ejecución y una clave válida para consumirla.
+- Un proyecto de Supabase con autenticación configurada.
+
+## Configuración inicial
+
+1. Instalar las dependencias:
+
+```powershell
+npm ci
 ```
 
-## Compile and run the project
+2. Crear el archivo de entorno local:
 
-```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+```powershell
+Copy-Item .env.template .env
 ```
 
-## Run tests
+3. Completar `.env` con los valores del entorno.
 
-```bash
-# unit tests
-$ npm run test
+4. Generar el cliente de Prisma:
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```powershell
+npx prisma generate
 ```
 
-## Deployment
+### Variables de entorno
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+| Variable | Requerida | Uso |
+| --- | --- | --- |
+| `NODE_ENV` | No | Entorno de ejecución. La plantilla usa `development`. |
+| `PORT` | No | Puerto HTTP. El valor predeterminado es `3001`. |
+| `DATABASE_URL` | Sí | Conexión utilizada por la aplicación en ejecución. |
+| `DIRECT_URL` | Sí | Conexión directa utilizada por las herramientas de Prisma. |
+| `CATALOG_API_BASE_URL` | Sí | URL base de la API de catálogo, incluyendo el prefijo `/catalog`. |
+| `CATALOG_API_TIMEOUT_MS` | No | Tiempo máximo de espera de la API de catálogo. El valor predeterminado es `5000`. |
+| `CATALOG_API_KEY` | Sí | Clave privada enviada por el backend a la API de catálogo. |
+| `SUPABASE_URL` | Sí | URL del proyecto utilizada para validar sesiones. |
+| `SUPABASE_PUBLISHABLE_KEY` | Sí | Clave publicable utilizada por el cliente de autenticación del backend. |
+| `CORS_ORIGINS` | Sí para el navegador | Lista de orígenes permitidos, separados por comas. |
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+No se deben versionar valores reales de `.env`, `CATALOG_API_KEY` ni otras credenciales.
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+## Ejecución local
+
+El orden recomendado para levantar el sistema completo es:
+
+1. API de catálogo, normalmente en el puerto `3000`.
+2. Comparator Back, normalmente en el puerto `3001`.
+3. Comparator Front, normalmente en el puerto `5173`.
+
+Iniciar este servicio en modo desarrollo con:
+
+```powershell
+npm run start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Todas las rutas tienen el prefijo `/comparator`. La ruta `GET /comparator` puede utilizarse como comprobación básica de disponibilidad.
 
-## Resources
+## Autenticación
 
-Check out a few resources that may come in handy when working with NestJS:
+Los carritos y las operaciones protegidas del registro de productos requieren el encabezado:
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```http
+Authorization: Bearer <access-token-de-supabase>
+```
 
-## Support
+El guard de autenticación valida el token contra Supabase y proporciona el identificador del usuario a la aplicación. Otros endpoints administrativos o de consulta conservan actualmente el nivel de protección definido en sus controladores; agregar autorización global implicaría un cambio de contrato y debe planificarse por separado.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Recursos principales
 
-## Stay in touch
+| Prefijo | Responsabilidad |
+| --- | --- |
+| `/comparator/supermarkets` | Supermercados. |
+| `/comparator/branches` | Sucursales. |
+| `/comparator/products` | Productos por sucursal, búsqueda, escaneo, registro y precios. |
+| `/comparator/price-history` | Historial de precios. |
+| `/comparator/carts` | Carrito activo del usuario autenticado. |
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+No hay documentación Swagger/OpenAPI generada actualmente. Los DTO y controladores dentro de `src/` son la referencia vigente del contrato HTTP.
 
-## License
+## Integración con la API de catálogo
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Comparator Back utiliza `CATALOG_API_BASE_URL` y `CATALOG_API_KEY` para:
+
+- Buscar productos y marcas.
+- Obtener opciones necesarias para registrar productos.
+- Crear marcas cuando el flujo de registro lo requiere.
+- Registrar el producto y subir su imagen.
+
+Los errores de disponibilidad, timeout o validación del catálogo se traducen en respuestas controladas por la capa de integración.
+
+## Base de datos y Prisma
+
+El esquema Prisma se encuentra en `prisma/schema.prisma` y representa únicamente el esquema PostgreSQL `comparator`. El cliente generado no se versiona.
+
+La base fue introspectada y contiene restricciones y políticas de seguridad que deben preservarse. No se deben ejecutar `prisma db push`, reinicios de migraciones ni operaciones destructivas sin revisar previamente su efecto sobre el entorno compartido.
+
+## Comandos disponibles
+
+| Comando | Descripción |
+| --- | --- |
+| `npm run start:dev` | Inicia NestJS con recarga automática. |
+| `npm run build` | Compila el proyecto en `dist/`. |
+| `npm run start:prod` | Ejecuta la compilación de producción. |
+| `npm run lint` | Ejecuta ESLint y aplica correcciones permitidas. |
+| `npm run test` | Ejecuta las pruebas unitarias. |
+| `npm run test:e2e` | Ejecuta las pruebas end-to-end configuradas. |
+| `npm run test:cov` | Genera el informe de cobertura. |
+
+## Producción
+
+Compilar y ejecutar con:
+
+```powershell
+npm run build
+npm run start:prod
+```
+
+Antes de publicar, configurar los orígenes reales del frontend en `CORS_ORIGINS`, usar conexiones de base de datos adecuadas para producción y comprobar que la API de catálogo sea accesible desde este servicio.
+
+## Estructura del código
+
+Cada recurso sigue el flujo:
+
+```text
+Controller
+  -> Service
+    -> Repository interface
+      -> Prisma repository
+        -> PrismaService
+```
+
+Las integraciones HTTP permanecen en `src/catalog-api/`, la autenticación en `src/auth/` y el acceso común a Prisma en `src/prisma/`.
