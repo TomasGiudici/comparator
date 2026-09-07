@@ -397,7 +397,7 @@ Products API utiliza la clave `service_role` para administrar los archivos. Comp
 Las imágenes nuevas se guardan normalmente con una ruta de la forma:
 
 ```text
-items/<ean>.jpg
+products/<ean>.jpg
 ```
 
 Que el bucket no tenga límites propios configurados no significa que acepte cualquier archivo desde la aplicación. Products API aplica antes de subirlo las restricciones descritas en la sección 6.7: formatos permitidos, límite de 2 MB, validación del contenido, reducción de dimensiones y recodificación como JPEG.
